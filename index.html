@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aplikasi Data Siswa</title>
+<link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h2>APLIKASI DATA SISWA</h2>
+        <p>Sistem Informasi Data Siswa Sekolah</p>
+    </div>
+
+    <div class="cards">
+        <div class="card">
+            <p>Total Siswa</p>
+            <h3 id="total">0</h3>
+        </div>
+
+        <div class="card">
+            <p>Siswa Laki-laki</p>
+            <h3 id="laki">0</h3>
+        </div>
+
+        <div class="card">
+            <p>Siswa Perempuan</p>
+            <h3 id="perempuan">0</h3>
+        </div>
+    </div>
+
+    <div class="form-box">
+        <h3>Form Input Data Siswa</h3>
+
+        <form id="formSiswa">
+            <input type="hidden" id="editIndex">
+
+            <label>NIS</label>
+            <input type="text" id="nis" placeholder="Masukkan NIS" required>
+
+            <label>Nama Siswa</label>
+            <input type="text" id="nama" placeholder="Masukkan nama siswa" required>
+
+            <label>Jenis Kelamin</label>
+            <select id="jk" required>
+                <option value="">-- Pilih Jenis Kelamin --</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+            </select>
+
+            <label>Kelas</label>
+            <select id="kelas" required>
+                <option value="">-- Pilih Kelas --</option>
+                <option>X PPLG A</option>
+                <option>X PPLG B</option>
+                <option>X PPLG C</option>
+                <option>XI PPLG A</option>
+                <option>XI PPLG B</option>
+                <option>XI PPLG C</option>
+            </select>
+
+            <label>Alamat</label>
+            <input type="text" id="alamat" placeholder="Masukkan alamat" required>
+
+            <button type="submit" class="btn-tambah" id="btnSimpan">
+                Simpan Data
+            </button>
+
+            <button type="button" class="btn-batal" onclick="resetForm()">
+                Batal
+            </button>
+        </form>
+    </div>
+
+    <div class="table-box">
+        <h3>Daftar Data Siswa</h3>
+
+        <div class="search-box">
+            <input type="text" id="cari"
+            placeholder="Cari nama atau NIS siswa..."
+            onkeyup="tampilkanData()">
+        </div>
+
+        <button class="btn-cetak" onclick="window.print()">
+            Cetak Data
+        </button>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>NIS</th>
+                    <th>Nama Siswa</th>
+                    <th>Jenis Kelamin</th>
+                    <th>Kelas</th>
+                    <th>Alamat</th>
+                    <th class="aksi">Aksi</th>
+                </tr>
+            </thead>
+
+            <tbody id="tabelSiswa"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+
+// Mengambil data dari localStorage
+let siswa = JSON.parse(localStorage.getItem("dataSiswa")) || [];
+
+// Samakan format NIS agar spasi atau huruf tidak dianggap NIS berbeda
+function normalisasiNIS(nis) {
+    return String(nis || "").replace(/\s+/g, "").toUpperCase();
+}
+
+// Bersihkan NIS duplikat yang sudah tersimpan sebelumnya
+function bersihkanDuplikat() {
+    let nisTerdaftar = new Set();
+    let dataUnik = [];
+    let jumlahDuplikat = 0;
+
+    siswa.forEach(data => {
+        let nis = normalisasiNIS(data.nis);
+
+        if (!nis) {
+            return;
+        }
+
+        if (nisTerdaftar.has(nis)) {
+            jumlahDuplikat++;
+            return;
+        }
+
+        nisTerdaftar.add(nis);
+        data.nis = nis;
+        dataUnik.push(data);
+    });
+
+    siswa = dataUnik;
+
+    if (jumlahDuplikat > 0) {
+        simpanStorage();
+        alert(jumlahDuplikat + " data dengan NIS sama telah dihapus.");
+    }
+}
+
+// Simpan data
+function simpanStorage() {
+    localStorage.setItem("dataSiswa", JSON.stringify(siswa));
+}
+
+// Menampilkan data
+function tampilkanData() {
+
+    let tabel = document.getElementById("tabelSiswa");
+    let cari = document.getElementById("cari").value.toLowerCase();
+
+    tabel.innerHTML = "";
+
+    let totalLaki = 0;
+    let totalPerempuan = 0;
+    let nomor = 1;
+
+    siswa.forEach((data, index) => {
+
+        if (data.jk === "Laki-laki") totalLaki++;
+        if (data.jk === "Perempuan") totalPerempuan++;
+
+        if (
+            data.nama.toLowerCase().includes(cari) ||
+            data.nis.toLowerCase().includes(cari)
+        ) {
+
+            tabel.innerHTML += `
+                <tr>
+                    <td>${nomor++}</td>
+                    <td>${data.nis}</td>
+                    <td>${data.nama}</td>
+                    <td>${data.jk}</td>
+                    <td>${data.kelas}</td>
+                    <td>${data.alamat}</td>
+                    <td class="aksi">
+                        <button class="btn-edit"
+                        onclick="editData(${index})">Edit</button>
+
+                        <button class="btn-hapus"
+                        onclick="hapusData(${index})">Hapus</button>
+                    </td>
+                </tr>
+            `;
+        }
+    });
+
+    document.getElementById("total").innerText = siswa.length;
+    document.getElementById("laki").innerText = totalLaki;
+    document.getElementById("perempuan").innerText = totalPerempuan;
+}
+
+// Tambah dan edit data
+document.getElementById("formSiswa").addEventListener("submit", function(e) {
+
+    e.preventDefault();
+
+    let nis = normalisasiNIS(document.getElementById("nis").value);
+    let nama = document.getElementById("nama").value.trim();
+    let jk = document.getElementById("jk").value;
+    let kelas = document.getElementById("kelas").value;
+    let alamat = document.getElementById("alamat").value.trim();
+
+    let editIndex = document.getElementById("editIndex").value;
+
+    // Cek NIS duplikat
+    let duplikat = siswa.some((data, index) =>
+        normalisasiNIS(data.nis) === nis && index != editIndex
+    );
+
+    if (duplikat) {
+        alert("NIS sudah terdaftar!");
+        return;
+    }
+
+    let dataBaru = { nis, nama, jk, kelas, alamat };
+
+    if (editIndex === "") {
+        siswa.push(dataBaru);
+        alert("Data siswa berhasil ditambahkan!");
+    } else {
+        siswa[editIndex] = dataBaru;
+        alert("Data siswa berhasil diubah!");
+    }
+
+    simpanStorage();
+    resetForm();
+    tampilkanData();
+
+});
+
+// Edit data
+function editData(index) {
+
+    let data = siswa[index];
+
+    document.getElementById("nis").value = data.nis;
+    document.getElementById("nama").value = data.nama;
+    document.getElementById("jk").value = data.jk;
+    document.getElementById("kelas").value = data.kelas;
+    document.getElementById("alamat").value = data.alamat;
+    document.getElementById("editIndex").value = index;
+
+    document.getElementById("btnSimpan").innerText = "Update Data";
+
+    window.scrollTo(0, 0);
+}
+
+// Hapus data
+function hapusData(index) {
+
+    if (confirm("Yakin ingin menghapus data siswa ini?")) {
+
+        siswa.splice(index, 1);
+
+        simpanStorage();
+        tampilkanData();
+
+        alert("Data berhasil dihapus!");
+    }
+}
+
+// Reset form
+function resetForm() {
+
+    document.getElementById("formSiswa").reset();
+    document.getElementById("editIndex").value = "";
+    document.getElementById("btnSimpan").innerText = "Simpan Data";
+}
+
+// Jalankan aplikasi
+bersihkanDuplikat();
+tampilkanData();
+
+</script>
+
+</body>
+</html>
+
